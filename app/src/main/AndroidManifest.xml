@@ -4,6 +4,8 @@
     <application
         android:allowBackup="false"
         android:label="Zless"
+        android:icon="@drawable/ic_zless"
+        android:roundIcon="@drawable/ic_zless"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
