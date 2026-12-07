@@ -27,7 +27,7 @@ class MainActivity : Activity() {
     // age-inappropriate-domain classification service; this empty set is NOT protection.
     private val blockedHosts = emptySet<String>()
 
-    private val background = Color.rgb(10, 10, 17)
+    private val screenBackground = Color.rgb(10, 10, 17)
     private val panel = Color.rgb(25, 25, 37)
     private val accent = Color.rgb(137, 91, 255)
     private val primaryText = Color.rgb(247, 247, 252)
@@ -43,7 +43,7 @@ class MainActivity : Activity() {
     private fun buildBrowser() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(screenBackground)
             setPadding(dp(16), dp(12), dp(16), dp(8))
         }
 
@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         address = EditText(this).apply {
             hint = "Search or enter website"
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_GO
             setTextColor(primaryText)
             setHintTextColor(secondaryText)
