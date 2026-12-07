@@ -3,6 +3,7 @@ package com.ziquetic.zless
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
@@ -41,10 +42,13 @@ class MainActivity : Activity() {
     }
 
     private fun buildBrowser() {
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
         val root = LinearLayout(this).apply {
+            fitsSystemWindows = true
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(screenBackground)
-            setPadding(dp(16), dp(12), dp(16), dp(8))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
         }
 
         val header = LinearLayout(this).apply {
@@ -65,7 +69,7 @@ class MainActivity : Activity() {
             letterSpacing = 0.08f
             setTextColor(Color.rgb(190, 165, 255))
             setPadding(dp(10), dp(8), dp(10), dp(8))
-            setBackgroundColor(panel)
+            background = roundedBackground(panel, dp(14))
         }
         header.addView(protection)
         root.addView(header)
@@ -144,7 +148,7 @@ class MainActivity : Activity() {
         isAllCaps = false
         textSize = 13f
         setTextColor(Color.BLACK)
-        setBackgroundColor(accent)
+        background = roundedBackground(accent, dp(12))
         setOnClickListener { action() }
     }
 
@@ -254,6 +258,8 @@ class MainActivity : Activity() {
             Toast.makeText(this@MainActivity, "Zless stopped an unsafe page", Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun roundedBackground(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.toFloat(); setStroke(dp(1), Color.rgb(70, 70, 70)) }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
