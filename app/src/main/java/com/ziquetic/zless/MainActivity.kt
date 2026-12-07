@@ -184,7 +184,7 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         address.setText("")
-        status.text = "ZLESS PROTECTION  •  WEBVIEW SAFE BROWSING"
+        status.text = "Protected browsing"
         browser.loadDataWithBaseURL(
             "https://zless.home/",
             """
@@ -192,61 +192,26 @@ class MainActivity : Activity() {
             <style>
             *{box-sizing:border-box}
             body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif}
-            main{max-width:720px;margin:0 auto;padding:22px 18px 40px}
-            .top{display:flex;align-items:center;gap:11px;margin:4px 0 36px}
-            .mark{width:38px;height:38px;border:2px solid #fff;border-radius:12px;display:grid;
-            place-items:center;font-size:22px;font-weight:800}
-            .brand{font-size:20px;font-weight:700;letter-spacing:1.8px}
-            .topright{margin-left:auto;color:#ddd;font-size:13px;border:1px solid #555;
-            border-radius:20px;padding:8px 12px}
-            .welcome{font-size:13px;color:#aaa;margin:0 0 8px}
-            h1{font-size:27px;line-height:1.2;margin:0 0 24px;font-weight:600}
-            .search{height:54px;border:1px solid #555;border-radius:30px;background:#171717;
-            display:flex;align-items:center;padding:0 17px;gap:12px;margin-bottom:30px}
-            .search .glass{font-size:22px;color:#fff}
-            .search input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:#fff;
-            font-size:15px}
-            .search input::placeholder{color:#aaa}
-            .search button{background:#fff;color:#000;border:0;border-radius:20px;padding:8px 14px;font-weight:600}
-            .section{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px}
-            h2{font-size:16px;font-weight:600;margin:0}
-            .subtle{font-size:11px;color:#999}
-            .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:34px}
-            .tile{color:#fff;text-decoration:none;text-align:center;min-width:0}
-            .bubble{width:54px;height:54px;margin:0 auto 9px;border-radius:50%;background:#1d1d1d;
-            border:1px solid #444;display:grid;place-items:center;font-size:20px;font-weight:600}
-            .tile span{display:block;font-size:11px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-            .card{background:#141414;border:1px solid #333;border-radius:17px;padding:17px;margin-bottom:13px}
-            .cardtop{font-size:10px;letter-spacing:1.4px;color:#aaa;margin-bottom:9px;text-transform:uppercase}
-            .card h3{font-size:16px;margin:0 0 8px;font-weight:600}
-            .card p{font-size:12px;line-height:1.55;color:#bbb;margin:0}
-            .discover{margin-top:2px}
-            .foot{text-align:center;color:#777;font-size:10px;margin-top:26px;letter-spacing:1px}
-            @media(max-width:360px){main{padding:18px 13px}.grid{gap:7px}.bubble{width:48px;height:48px}}
+            main{max-width:620px;margin:0 auto;padding:34px 14px 28px}
+            .label{font-size:12px;color:#999;text-align:center;margin:0 0 22px}
+            .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+            a{color:#fff;text-decoration:none;text-align:center;min-width:0}
+            .icon{width:58px;height:58px;margin:0 auto 9px;border-radius:19px;background:#1c1c1c;border:1px solid #383838;display:grid;place-items:center;font-size:21px;font-weight:600}
+            .name{display:block;font-size:12px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            @media(max-width:360px){main{padding:26px 5px}.grid{gap:5px}.icon{width:50px;height:50px}}
             </style></head><body><main>
-            <header class="top"><div class="mark">Z</div><div class="brand">ZLESS</div>
-            <div class="topright">● Safe mode</div></header>
-            <p class="welcome">Welcome to Zless</p>
-            <h1>What would you like<br>to explore?</h1>
-            <form class="search" action="https://html.duckduckgo.com/html/" method="get">
-              <span class="glass">⌕</span>
-              <input name="q" type="search" placeholder="Search the web or enter a URL" autocomplete="off">
-              <input type="hidden" name="kp" value="1">
-              <button type="submit">Go</button>
-            </form>
-            <div class="section"><h2>Shortcuts</h2><span class="subtle">Quick access</span></div>
+            <p class="label">Quick access</p>
             <div class="grid">
-              <a class="tile" href="https://www.wikipedia.org/"><div class="bubble">W</div><span>Wikipedia</span></a>
-              <a class="tile" href="https://www.khanacademy.org/"><div class="bubble">K</div><span>Khan Academy</span></a>
-              <a class="tile" href="https://github.com/"><div class="bubble">⌘</div><span>GitHub</span></a>
-              <a class="tile" href="https://www.mozilla.org/"><div class="bubble">M</div><span>Mozilla</span></a>
+              <a href="https://www.wikipedia.org/"><div class="icon">W</div><span class="name">Wikipedia</span></a>
+              <a href="https://www.khanacademy.org/"><div class="icon">K</div><span class="name">Khan Academy</span></a>
+              <a href="https://github.com/"><div class="icon">⌘</div><span class="name">GitHub</span></a>
+              <a href="https://www.mozilla.org/"><div class="icon">M</div><span class="name">Mozilla</span></a>
             </div>
             </main></body></html>
             """.trimIndent(),
             "text/html", "UTF-8", null
         )
     }
-
     private fun showBlocked(message: String) {
         status.text = "Navigation stopped"
         browser.loadDataWithBaseURL(
