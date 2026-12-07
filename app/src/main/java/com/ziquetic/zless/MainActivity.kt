@@ -157,8 +157,8 @@ class MainActivity : Activity() {
         val target = when {
             isExplicitUrl -> input
             looksLikeDomain -> "https://$input"
-            else -> "https://www.google.com/search?q=" +
-                URLEncoder.encode(input, "UTF-8") + "&safe=active"
+            else -> "https://html.duckduckgo.com/html/?q=" +
+                URLEncoder.encode(input, "UTF-8") + "&kp=1"
         }
         navigate(target)
     }
@@ -184,25 +184,63 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         address.setText("")
-        status.text = "Web threat protection: WebView Safe Browsing"
+        status.text = "ZLESS PROTECTION  •  WEBVIEW SAFE BROWSING"
         browser.loadDataWithBaseURL(
             "https://zless.home/",
             """
             <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
             <style>
-            *{box-sizing:border-box}body{margin:0;background:#0a0a11;color:#f7f7fc;
-            font-family:Arial,sans-serif;min-height:100vh;display:flex;align-items:center;
-            justify-content:center;text-align:center}main{width:100%;padding:28px}
-            .mark{width:62px;height:62px;border:1px solid #7250c9;border-radius:22px;
-            display:grid;place-items:center;margin:0 auto 22px;color:#bda5ff;font-size:30px}
-            h1{font-size:35px;letter-spacing:5px;margin:0 0 10px}
-            p{color:#aaaabd;line-height:1.6;font-size:14px}
-            .note{margin:32px auto 0;padding:16px;border:1px solid #29243a;
-            border-radius:16px;max-width:340px;color:#c5b4f6;font-size:12px;line-height:1.5}
-            </style></head><body><main><div class="mark">◇</div><h1>ZLESS</h1>
-            <p>A calmer place to explore the web.</p>
-            <div class="note">WebView Safe Browsing is enabled.<br>
-            Age-based website filtering is still being developed.</div></main></body></html>
+            *{box-sizing:border-box}
+            body{margin:0;background:#0a0a11;color:#f7f7fc;font-family:Arial,sans-serif}
+            main{max-width:680px;margin:0 auto;padding:26px 20px 36px}
+            .top{display:flex;align-items:center;gap:12px;margin:8px 0 34px}
+            .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#9a70ff,#6335d8);
+            display:grid;place-items:center;color:white;font-size:25px;font-weight:800;box-shadow:0 8px 24px #7044df55}
+            .brand{font-size:21px;font-weight:700;letter-spacing:1.5px}
+            .tag{margin-left:auto;font-size:10px;letter-spacing:1px;color:#bca7ff;background:#211a34;
+            border:1px solid #39295d;border-radius:20px;padding:9px 11px}
+            .eyebrow{font-size:11px;letter-spacing:2px;color:#a98cff;text-transform:uppercase;margin:0 0 10px}
+            h1{font-size:29px;line-height:1.18;margin:0 0 10px;letter-spacing:-.6px}
+            .sub{font-size:14px;line-height:1.6;color:#aaaabd;margin:0 0 28px}
+            .searchhint{padding:15px 16px;border-radius:17px;background:#191925;border:1px solid #302b43;
+            color:#aaaabd;font-size:14px;margin-bottom:30px}
+            .section{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+            h2{font-size:15px;margin:0;font-weight:700}
+            .muted{font-size:11px;color:#88889d}
+            .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:30px}
+            .tile{min-width:0;text-decoration:none;color:#e9e7f3;background:#171722;border:1px solid #29283a;
+            border-radius:16px;padding:14px 5px;text-align:center}
+            .glyph{width:38px;height:38px;margin:0 auto 9px;border-radius:13px;background:#29213d;
+            display:grid;place-items:center;color:#c7b4ff;font-size:18px;font-weight:700}
+            .tile span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .feature{padding:18px;border:1px solid #302747;border-radius:18px;
+            background:linear-gradient(135deg,#201832,#151521 72%);margin-bottom:13px}
+            .feature .eyebrow{margin-bottom:8px}
+            .feature h2{font-size:17px;margin-bottom:7px}
+            .feature p{font-size:12px;line-height:1.55;color:#aaaabd;margin:0}
+            .foot{font-size:10px;color:#77778d;text-align:center;margin-top:26px;line-height:1.6}
+            @media(max-width:360px){main{padding:20px 14px}.grid{gap:7px}.tile{padding:12px 3px}}
+            </style></head><body><main>
+            <header class="top"><div class="logo">Z</div><div class="brand">ZLESS</div>
+            <div class="tag">SAFE BY DESIGN</div></header>
+            <p class="eyebrow">A better place to browse</p>
+            <h1>Your web.<br>With more peace of mind.</h1>
+            <p class="sub">Search, learn and explore from one simple space.</p>
+            <div class="searchhint">⌕ &nbsp; Use the search or website bar above to get started</div>
+            <div class="section"><h2>Quick access</h2><span class="muted">Your shortcuts</span></div>
+            <div class="grid">
+            <a class="tile" href="https://www.wikipedia.org/"><div class="glyph">W</div><span>Wikipedia</span></a>
+            <a class="tile" href="https://www.khanacademy.org/"><div class="glyph">K</div><span>Khan Academy</span></a>
+            <a class="tile" href="https://github.com/"><div class="glyph">⌘</div><span>GitHub</span></a>
+            <a class="tile" href="https://www.mozilla.org/"><div class="glyph">M</div><span>Mozilla</span></a>
+            </div>
+            <div class="section"><h2>Explore with care</h2><span class="muted">Zless tips</span></div>
+            <div class="feature"><p class="eyebrow">Stay aware</p><h2>Think before you tap</h2>
+            <p>Check website addresses carefully. Avoid sharing personal details on sites you do not trust.</p></div>
+            <div class="feature"><p class="eyebrow">Protection status</p><h2>Web threat checks are on</h2>
+            <p>WebView Safe Browsing can warn about some known dangerous pages. Age-based content filtering is still under development.</p></div>
+            <div class="foot">ZLESS • SIMPLE. FOCUSED. YOURS.</div>
+            </main></body></html>
             """.trimIndent(),
             "text/html", "UTF-8", null
         )
