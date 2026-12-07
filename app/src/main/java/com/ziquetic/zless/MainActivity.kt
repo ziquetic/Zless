@@ -27,11 +27,11 @@ class MainActivity : Activity() {
     // age-inappropriate-domain classification service; this empty set is NOT protection.
     private val blockedHosts = emptySet<String>()
 
-    private val screenBackground = Color.rgb(10, 10, 17)
-    private val panel = Color.rgb(25, 25, 37)
-    private val accent = Color.rgb(137, 91, 255)
-    private val primaryText = Color.rgb(247, 247, 252)
-    private val secondaryText = Color.rgb(166, 166, 184)
+    private val screenBackground = Color.BLACK
+    private val panel = Color.rgb(25, 25, 25)
+    private val accent = Color.WHITE
+    private val primaryText = Color.WHITE
+    private val secondaryText = Color.rgb(160, 160, 160)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,7 +101,7 @@ class MainActivity : Activity() {
         root.addView(status)
 
         browser = WebView(this).apply {
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = false
             settings.domStorageEnabled = false
             settings.safeBrowsingEnabled = true
@@ -143,7 +143,7 @@ class MainActivity : Activity() {
         text = label
         isAllCaps = false
         textSize = 13f
-        setTextColor(primaryText)
+        setTextColor(Color.BLACK)
         setBackgroundColor(accent)
         setOnClickListener { action() }
     }
@@ -191,55 +191,62 @@ class MainActivity : Activity() {
             <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
             <style>
             *{box-sizing:border-box}
-            body{margin:0;background:#0a0a11;color:#f7f7fc;font-family:Arial,sans-serif}
-            main{max-width:680px;margin:0 auto;padding:26px 20px 36px}
-            .top{display:flex;align-items:center;gap:12px;margin:8px 0 34px}
-            .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#9a70ff,#6335d8);
-            display:grid;place-items:center;color:white;font-size:25px;font-weight:800;box-shadow:0 8px 24px #7044df55}
-            .brand{font-size:21px;font-weight:700;letter-spacing:1.5px}
-            .tag{margin-left:auto;font-size:10px;letter-spacing:1px;color:#bca7ff;background:#211a34;
-            border:1px solid #39295d;border-radius:20px;padding:9px 11px}
-            .eyebrow{font-size:11px;letter-spacing:2px;color:#a98cff;text-transform:uppercase;margin:0 0 10px}
-            h1{font-size:29px;line-height:1.18;margin:0 0 10px;letter-spacing:-.6px}
-            .sub{font-size:14px;line-height:1.6;color:#aaaabd;margin:0 0 28px}
-            .searchhint{padding:15px 16px;border-radius:17px;background:#191925;border:1px solid #302b43;
-            color:#aaaabd;font-size:14px;margin-bottom:30px}
-            .section{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
-            h2{font-size:15px;margin:0;font-weight:700}
-            .muted{font-size:11px;color:#88889d}
-            .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:30px}
-            .tile{min-width:0;text-decoration:none;color:#e9e7f3;background:#171722;border:1px solid #29283a;
-            border-radius:16px;padding:14px 5px;text-align:center}
-            .glyph{width:38px;height:38px;margin:0 auto 9px;border-radius:13px;background:#29213d;
-            display:grid;place-items:center;color:#c7b4ff;font-size:18px;font-weight:700}
-            .tile span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-            .feature{padding:18px;border:1px solid #302747;border-radius:18px;
-            background:linear-gradient(135deg,#201832,#151521 72%);margin-bottom:13px}
-            .feature .eyebrow{margin-bottom:8px}
-            .feature h2{font-size:17px;margin-bottom:7px}
-            .feature p{font-size:12px;line-height:1.55;color:#aaaabd;margin:0}
-            .foot{font-size:10px;color:#77778d;text-align:center;margin-top:26px;line-height:1.6}
-            @media(max-width:360px){main{padding:20px 14px}.grid{gap:7px}.tile{padding:12px 3px}}
+            body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif}
+            main{max-width:720px;margin:0 auto;padding:22px 18px 40px}
+            .top{display:flex;align-items:center;gap:11px;margin:4px 0 36px}
+            .mark{width:38px;height:38px;border:2px solid #fff;border-radius:12px;display:grid;
+            place-items:center;font-size:22px;font-weight:800}
+            .brand{font-size:20px;font-weight:700;letter-spacing:1.8px}
+            .topright{margin-left:auto;color:#ddd;font-size:13px;border:1px solid #555;
+            border-radius:20px;padding:8px 12px}
+            .welcome{font-size:13px;color:#aaa;margin:0 0 8px}
+            h1{font-size:27px;line-height:1.2;margin:0 0 24px;font-weight:600}
+            .search{height:54px;border:1px solid #555;border-radius:30px;background:#171717;
+            display:flex;align-items:center;padding:0 17px;gap:12px;margin-bottom:30px}
+            .search .glass{font-size:22px;color:#fff}
+            .search input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:#fff;
+            font-size:15px}
+            .search input::placeholder{color:#aaa}
+            .search button{background:#fff;color:#000;border:0;border-radius:20px;padding:8px 14px;font-weight:600}
+            .section{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px}
+            h2{font-size:16px;font-weight:600;margin:0}
+            .subtle{font-size:11px;color:#999}
+            .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:34px}
+            .tile{color:#fff;text-decoration:none;text-align:center;min-width:0}
+            .bubble{width:54px;height:54px;margin:0 auto 9px;border-radius:50%;background:#1d1d1d;
+            border:1px solid #444;display:grid;place-items:center;font-size:20px;font-weight:600}
+            .tile span{display:block;font-size:11px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .card{background:#141414;border:1px solid #333;border-radius:17px;padding:17px;margin-bottom:13px}
+            .cardtop{font-size:10px;letter-spacing:1.4px;color:#aaa;margin-bottom:9px;text-transform:uppercase}
+            .card h3{font-size:16px;margin:0 0 8px;font-weight:600}
+            .card p{font-size:12px;line-height:1.55;color:#bbb;margin:0}
+            .discover{margin-top:2px}
+            .foot{text-align:center;color:#777;font-size:10px;margin-top:26px;letter-spacing:1px}
+            @media(max-width:360px){main{padding:18px 13px}.grid{gap:7px}.bubble{width:48px;height:48px}}
             </style></head><body><main>
-            <header class="top"><div class="logo">Z</div><div class="brand">ZLESS</div>
-            <div class="tag">SAFE BY DESIGN</div></header>
-            <p class="eyebrow">A better place to browse</p>
-            <h1>Your web.<br>With more peace of mind.</h1>
-            <p class="sub">Search, learn and explore from one simple space.</p>
-            <div class="searchhint">⌕ &nbsp; Use the search or website bar above to get started</div>
-            <div class="section"><h2>Quick access</h2><span class="muted">Your shortcuts</span></div>
+            <header class="top"><div class="mark">Z</div><div class="brand">ZLESS</div>
+            <div class="topright">● Safe mode</div></header>
+            <p class="welcome">Welcome to Zless</p>
+            <h1>What would you like<br>to explore?</h1>
+            <form class="search" action="https://html.duckduckgo.com/html/" method="get">
+              <span class="glass">⌕</span>
+              <input name="q" type="search" placeholder="Search the web or enter a URL" autocomplete="off">
+              <input type="hidden" name="kp" value="1">
+              <button type="submit">Go</button>
+            </form>
+            <div class="section"><h2>Shortcuts</h2><span class="subtle">Quick access</span></div>
             <div class="grid">
-            <a class="tile" href="https://www.wikipedia.org/"><div class="glyph">W</div><span>Wikipedia</span></a>
-            <a class="tile" href="https://www.khanacademy.org/"><div class="glyph">K</div><span>Khan Academy</span></a>
-            <a class="tile" href="https://github.com/"><div class="glyph">⌘</div><span>GitHub</span></a>
-            <a class="tile" href="https://www.mozilla.org/"><div class="glyph">M</div><span>Mozilla</span></a>
+              <a class="tile" href="https://www.wikipedia.org/"><div class="bubble">W</div><span>Wikipedia</span></a>
+              <a class="tile" href="https://www.khanacademy.org/"><div class="bubble">K</div><span>Khan Academy</span></a>
+              <a class="tile" href="https://github.com/"><div class="bubble">⌘</div><span>GitHub</span></a>
+              <a class="tile" href="https://www.mozilla.org/"><div class="bubble">M</div><span>Mozilla</span></a>
             </div>
-            <div class="section"><h2>Explore with care</h2><span class="muted">Zless tips</span></div>
-            <div class="feature"><p class="eyebrow">Stay aware</p><h2>Think before you tap</h2>
-            <p>Check website addresses carefully. Avoid sharing personal details on sites you do not trust.</p></div>
-            <div class="feature"><p class="eyebrow">Protection status</p><h2>Web threat checks are on</h2>
-            <p>WebView Safe Browsing can warn about some known dangerous pages. Age-based content filtering is still under development.</p></div>
-            <div class="foot">ZLESS • SIMPLE. FOCUSED. YOURS.</div>
+            <div class="section discover"><h2>Discover</h2><span class="subtle">From Zless</span></div>
+            <div class="card"><div class="cardtop">Browse smarter</div><h3>Pause before you open a link</h3>
+              <p>Check the address carefully and avoid entering personal information on unfamiliar websites.</p></div>
+            <div class="card"><div class="cardtop">Protection</div><h3>Web threat checks are enabled</h3>
+              <p>WebView Safe Browsing helps warn about some known dangerous pages. Age-based content filtering is still being developed.</p></div>
+            <div class="foot">ZLESS · SIMPLE WEB BROWSING</div>
             </main></body></html>
             """.trimIndent(),
             "text/html", "UTF-8", null
