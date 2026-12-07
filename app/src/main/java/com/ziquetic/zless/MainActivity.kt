@@ -241,12 +241,6 @@ class MainActivity : Activity() {
               <a class="tile" href="https://github.com/"><div class="bubble">⌘</div><span>GitHub</span></a>
               <a class="tile" href="https://www.mozilla.org/"><div class="bubble">M</div><span>Mozilla</span></a>
             </div>
-            <div class="section discover"><h2>Discover</h2><span class="subtle">From Zless</span></div>
-            <div class="card"><div class="cardtop">Browse smarter</div><h3>Pause before you open a link</h3>
-              <p>Check the address carefully and avoid entering personal information on unfamiliar websites.</p></div>
-            <div class="card"><div class="cardtop">Protection</div><h3>Web threat checks are enabled</h3>
-              <p>WebView Safe Browsing helps warn about some known dangerous pages. Age-based content filtering is still being developed.</p></div>
-            <div class="foot">ZLESS · SIMPLE WEB BROWSING</div>
             </main></body></html>
             """.trimIndent(),
             "text/html", "UTF-8", null
