@@ -4,13 +4,16 @@
 - Page, frame, image, script and service-worker requests pass the local rules and the family DNS check
 - Fails closed: no safety check means no page
 - Strict safe search; other search engines blocked
-- HTTPS only; no file or content access; no downloads, camera, microphone or location
+- HTTPS only; no file or content access; no camera, microphone or location
+- Downloads: every redirect is checked first and only ordinary file types are saved
 - Passwords are stored only as salted PBKDF2 hashes; app data is excluded from backup
 
 ## Known limits
 - Filtering is mostly by domain. Adult material on an otherwise allowed site can get through.
 - Cloudflare's categories can miss sites or block good ones.
 - WebSockets, and redirects of images and scripts, are not checked.
+- Android's download service could be redirected differently from the checked request.
+- The contents of downloaded files are not scanned; they open in other apps.
 - YouTube Restricted Mode via cookie is best effort and not officially supported for apps.
 - A child can use another browser, clear the app's data or uninstall it. Use device-level parental
   controls (for example Google Family Link) to prevent that.

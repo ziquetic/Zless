@@ -2,6 +2,7 @@ package com.ziquetic.zless
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -19,16 +20,23 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import com.ziquetic.zless.filter.DownloadPolicy
 import com.ziquetic.zless.filter.FamilyDns
 import com.ziquetic.zless.filter.FamilyDns.Verdict
 import com.ziquetic.zless.filter.UrlPolicy
 import com.ziquetic.zless.filter.UrlPolicy.Decision
 import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
 
 class Tab {
     var web: WebView? = null
+    var icon: Bitmap? = null
+    /** Small picture for the tab switcher. Kept in memory only. */
+    var thumbnail: Bitmap? = null
     /** null means the Zless home screen. */
     var url: String? = null
     var title = ""
@@ -43,6 +51,7 @@ class Tab {
 class Browser(
     private val activity: Activity,
     private val history: HistoryStore,
+    private val downloads: Downloads,
     private val listener: Listener
 ) {
     interface Listener {
@@ -91,6 +100,8 @@ class Browser(
         destroy(tab)
         tab.url = null
         tab.title = ""
+        tab.icon = null
+        tab.thumbnail = null
         tab.blocked = null
         listener.onTabChanged(tab)
     }
@@ -185,12 +196,89 @@ class Browser(
         settings.loadWithOverviewMode = true
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
-        setDownloadListener { _, _, _, _, _ ->
-            Toast.makeText(activity, "Downloads are turned off in Zless", Toast.LENGTH_SHORT).show()
+        setDownloadListener { url, userAgent, disposition, mimeType, _ ->
+            download(tab, url, userAgent, disposition, mimeType)
         }
         tag = tab
         webViewClient = Client(tab)
         webChromeClient = Chrome(tab)
+    }
+
+    private fun download(tab: Tab, url: String, userAgent: String?, disposition: String?, type: String?) {
+        // Opening a file does not change the page, so put the address bar back.
+        main.post {
+            val shown = tab.web?.url
+            listener.onProgress(tab, 100)
+            if (shown == null || shown == url || !shown.startsWith("https://")) {
+                goHome(tab)
+            } else {
+                tab.url = shown
+                listener.onTabChanged(tab)
+            }
+        }
+        if (!url.startsWith("http", ignoreCase = true)) {
+            toast("This kind of download is not supported")
+            return
+        }
+        io.execute {
+            val result = try {
+                startDownload(url, userAgent, disposition, type)
+            } catch (_: IOException) {
+                "Download failed"
+            } catch (_: RuntimeException) {
+                "Download failed"
+            }
+            main.post { toast(result) }
+        }
+    }
+
+    /**
+     * Follows redirects one at a time so every address is checked before anything is saved.
+     * Runs in the background and returns the message to show.
+     */
+    private fun startDownload(url: String, userAgent: String?, disposition: String?, type: String?): String {
+        var current = url
+        repeat(8) {
+            when (val decision = UrlPolicy.evaluate(current, mainFrame = false)) {
+                is Decision.Block -> return "Download blocked for safety"
+                is Decision.Redirect -> {
+                    current = decision.url
+                }
+                is Decision.Allow -> {
+                    if (dns.check(decision.host) != Verdict.ALLOWED) return "Download blocked for safety"
+                    val cookie = CookieManager.getInstance().getCookie(current)
+                    val connection = URL(current).openConnection() as HttpURLConnection
+                    try {
+                        connection.instanceFollowRedirects = false
+                        connection.connectTimeout = 8000
+                        connection.readTimeout = 8000
+                        userAgent?.let { connection.setRequestProperty("User-Agent", it) }
+                        cookie?.let { connection.setRequestProperty("Cookie", it) }
+                        val code = connection.responseCode
+                        if (code in 300..399) {
+                            val next = connection.getHeaderField("Location") ?: return "Download failed"
+                            current = URL(URL(current), next).toString()
+                        } else {
+                            if (code !in 200..299) return "Download failed"
+                            val file = DownloadPolicy.choose(
+                                current,
+                                connection.getHeaderField("Content-Disposition") ?: disposition,
+                                connection.contentType ?: type
+                            ) ?: return "This file type is not allowed in Zless"
+                            downloads.enqueue(current, file, userAgent, cookie)
+                            return "Downloading ${file.name}"
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+            }
+        }
+        return "Download failed"
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
     }
 
     private inner class Client(private val tab: Tab) : WebViewClient() {
@@ -236,6 +324,10 @@ class Browser(
             return emptyResponse()
         }
 
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (url.startsWith("http")) tab.icon = favicon
+        }
+
         // Also fires when a page changes its address with JavaScript.
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (tab.web !== view || tab.blocked != null || !url.startsWith("http")) return
@@ -263,7 +355,7 @@ class Browser(
             callback: SafeBrowsingResponse
         ) {
             callback.backToSafety(false)
-            Toast.makeText(activity, "Zless stopped an unsafe page", Toast.LENGTH_SHORT).show()
+            toast("Zless stopped an unsafe page")
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -282,6 +374,10 @@ class Browser(
             if (title.isNullOrBlank() || tab.blocked != null || !url.startsWith("http")) return
             tab.title = title
             history.updateTitle(url, title)
+        }
+
+        override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
+            tab.icon = icon
         }
 
         override fun onShowCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
@@ -328,6 +424,7 @@ class Browser(
         UrlPolicy.Reason.SOCIAL -> "This platform can show 18+ content, so it is blocked in Zless."
         UrlPolicy.Reason.PROXY -> "This service can get around the safety filter, so it is blocked."
         UrlPolicy.Reason.SEARCH_ENGINE -> "Only Zless safe search is allowed. Type your search in the bar."
+        UrlPolicy.Reason.AI_CHAT -> "AI chat is turned off in Zless."
         UrlPolicy.Reason.UNSUPPORTED -> "This type of address is not supported."
     }
 

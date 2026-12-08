@@ -1,5 +1,6 @@
 package com.ziquetic.zless
 
+import com.ziquetic.zless.filter.DownloadPolicy
 import com.ziquetic.zless.filter.FamilyDns
 import com.ziquetic.zless.filter.FamilyDns.Verdict
 import com.ziquetic.zless.filter.UrlPolicy
@@ -85,6 +86,49 @@ class FilterTest {
         assertEquals("moon", UrlPolicy.fromInput("!safeoff moon")!!.query)
         assertNull(UrlPolicy.fromInput("   "))
         assertEquals("a & b", UrlPolicy.searchQueryOf(UrlPolicy.searchUrl("a & b")))
+    }
+
+    @Test fun aiChatIsOff() {
+        assertEquals(Reason.AI_CHAT, reason("https://duck.ai/"))
+        assertEquals(Reason.AI_CHAT, reason("https://safe.duckduckgo.com/?q=hi&ia=chat"))
+        assertEquals(Reason.AI_CHAT, reason("https://duckduckgo.com/?q=hi&duckai=1"))
+        val api = "https://duckduckgo.com/duckchat/v1/chat"
+        assertTrue(UrlPolicy.evaluate(api, mainFrame = false) is Decision.Block)
+    }
+
+    @Test fun onlyResultPagesCountAsSearches() {
+        assertEquals("ff", UrlPolicy.searchQueryOf("https://safe.duckduckgo.com/?q=ff&ia=web"))
+        assertNull(UrlPolicy.searchQueryOf("https://safe.duckduckgo.com/help?q=ff"))
+        assertNull(UrlPolicy.searchQueryOf("https://example.com/?q=ff"))
+    }
+
+    // -------------------------------------------------------------- downloads
+
+    private fun file(url: String, disposition: String? = null, type: String? = null) =
+        DownloadPolicy.choose(url, disposition, type)
+
+    @Test fun safeFilesCanBeDownloaded() {
+        assertEquals("notes.pdf", file("https://example.com/a/notes.pdf?x=1")!!.name)
+        assertEquals("application/pdf", file("https://example.com/notes.PDF")!!.mimeType)
+        assertEquals("my photo.jpg",
+            file("https://example.com/get", "attachment; filename=\"my photo.jpg\"")!!.name)
+        assertEquals("पाठ 1.pdf", file("https://example.com/get",
+            "attachment; filename*=UTF-8''%E0%A4%AA%E0%A4%BE%E0%A4%A0%201.pdf")!!.name)
+        assertEquals("get.php.pdf", file("https://example.com/get.php", type = "application/pdf")!!.name)
+    }
+
+    @Test fun appsAndUnknownFilesAreRefused() {
+        assertNull(file("https://example.com/game.apk"))
+        assertNull(file("https://example.com/game.apk", type = "image/png"))
+        assertNull(file("https://example.com/a.pdf", type = "application/vnd.android.package-archive"))
+        assertNull(file("https://example.com/get", "attachment; filename=setup.exe"))
+        assertNull(file("https://example.com/page.html", type = "text/html"))
+        assertNull(file("https://example.com/blob", type = "application/octet-stream"))
+    }
+
+    @Test fun fileNamesCannotEscapeTheFolder() {
+        val name = file("https://example.com/get", "attachment; filename=\"../../x\u202Efdp.png\"")!!.name
+        assertEquals("xfdp.png", name)
     }
 
     // -------------------------------------------------------------- family DNS

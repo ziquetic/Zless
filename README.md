@@ -2,13 +2,16 @@
 
 **Zless** is an Android browser by Ziquetic for users under 18. Black, grey and white.
 
-## Features (0.3.0)
+## Features (0.4.0)
 
 - Email and password login. One account, stored only on the phone (salted PBKDF2 hash).
-- Home screen with search and quick links, address bar, up to 8 tabs
+- Home screen with centred search and quick links, profile, address bar
+- Tab switcher with previews and tab search, up to 8 tabs
+- History, Downloads and Settings screens
+- Downloads limited to PDF, pictures, documents, audio and video; apps (APK) are refused
 - Browsing and search history saved only on the phone; clearing it needs the password
 - 18+ protection (see below)
-- Downloads, camera, microphone, location and links into other apps are turned off
+- Camera, microphone, location, AI chat and links into other apps are turned off
 
 ## How blocking works
 
@@ -20,6 +23,9 @@
    search engines are blocked. YouTube Restricted Mode is switched on through a cookie.
 
 Domain names are sent to Cloudflare for the check and searches go to DuckDuckGo.
+
+DuckDuckGo asks apps not to remove its header or ads from result pages, so Zless adds its own
+name above the page and leaves DuckDuckGo's page as it is.
 
 To edit the local lists, see `app/src/main/java/com/ziquetic/zless/filter/UrlPolicy.kt`.
 

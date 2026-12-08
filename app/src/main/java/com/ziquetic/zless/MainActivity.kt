@@ -1,25 +1,22 @@
 package com.ziquetic.zless
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
-import android.text.TextUtils
-import android.text.format.DateUtils
 import android.util.Patterns
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
-import android.webkit.CookieManager
 import android.webkit.WebChromeClient
-import android.webkit.WebStorage
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -43,9 +40,11 @@ import com.ziquetic.zless.Ui.urlField
 import com.ziquetic.zless.filter.UrlPolicy
 import kotlin.concurrent.thread
 
-class MainActivity : Activity(), Browser.Listener {
+class MainActivity : Activity(), Browser.Listener, Pages.Host, TabsScreen.Actions {
     private lateinit var account: AccountStore
     private lateinit var history: HistoryStore
+    private lateinit var downloads: Downloads
+    private lateinit var pages: Pages
     private lateinit var root: FrameLayout
 
     // Browser screen, present only while logged in.
@@ -59,11 +58,13 @@ class MainActivity : Activity(), Browser.Listener {
     private lateinit var blockView: View
     private lateinit var blockText: TextView
     private lateinit var address: EditText
-    private lateinit var lock: ImageView
+    private lateinit var barIcon: ImageView
+    private lateinit var searchBrand: View
     private lateinit var tabCount: TextView
     private lateinit var progress: ProgressBar
 
-    private var historyView: View? = null
+    /** History, downloads, settings, profile or the tab switcher, drawn over the browser. */
+    private var page: View? = null
     private var fullscreenView: View? = null
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var pendingUrl: String? = null
@@ -74,6 +75,8 @@ class MainActivity : Activity(), Browser.Listener {
         super.onCreate(savedInstanceState)
         account = AccountStore(this)
         history = HistoryStore(this)
+        downloads = Downloads(this)
+        pages = Pages(this, account, history, downloads, this)
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         applySystemInsets(root)
         setContentView(root)
@@ -87,7 +90,7 @@ class MainActivity : Activity(), Browser.Listener {
         if (browser == null) {
             pendingUrl = url
         } else {
-            closeHistory()
+            closePage()
             if (tab.url != null) newTab()
             browser?.open(tab, url)
         }
@@ -184,15 +187,14 @@ class MainActivity : Activity(), Browser.Listener {
         root.addView(ScrollView(this).apply { addView(column) }, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
-    private fun logout() {
+    override fun logout() {
         account.loggedIn = false
         tabs.forEach { browser?.destroy(it) }
         tabs.clear()
         browser?.shutdown()
         browser = null
-        historyView = null
-        CookieManager.getInstance().removeAllCookies(null)
-        WebStorage.getInstance().deleteAllData()
+        page = null
+        pages.clearSiteData()
         showAuth()
     }
 
@@ -200,7 +202,7 @@ class MainActivity : Activity(), Browser.Listener {
 
     private fun showBrowser() {
         root.removeAllViews()
-        browser = Browser(this, history, this)
+        browser = Browser(this, history, downloads, this)
         tabs.clear()
         tabs.add(Tab())
         current = 0
@@ -214,6 +216,8 @@ class MainActivity : Activity(), Browser.Listener {
             visibility = View.INVISIBLE
         }
         screen.addView(progress, LinearLayout.LayoutParams(MATCH, dp(3)))
+        searchBrand = buildSearchBrand()
+        screen.addView(searchBrand, LinearLayout.LayoutParams(MATCH, dp(48)))
 
         val content = FrameLayout(this)
         homeView = buildHome()
@@ -243,8 +247,8 @@ class MainActivity : Activity(), Browser.Listener {
             background = rounded(Ui.raised, 24)
             setPadding(dp(12), 0, dp(4), 0)
         }
-        lock = ImageView(this).apply { setImageResource(R.drawable.ic_lock) }
-        pill.addView(lock, LinearLayout.LayoutParams(dp(18), dp(18)))
+        barIcon = ImageView(this).apply { setImageResource(R.drawable.ic_lock) }
+        pill.addView(barIcon, LinearLayout.LayoutParams(dp(18), dp(18)))
         address = urlField { submit(it) }
         pill.addView(address, LinearLayout.LayoutParams(0, MATCH, 1f))
         bar.addView(pill, LinearLayout.LayoutParams(0, MATCH, 1f))
@@ -260,9 +264,25 @@ class MainActivity : Activity(), Browser.Listener {
             addView(tabCount, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
         }
         bar.addView(tabsButton, LinearLayout.LayoutParams(dp(46), MATCH))
-        bar.addView(iconButton(R.drawable.ic_more, "Menu") { showPageMenu(it) },
+        bar.addView(iconButton(R.drawable.ic_more, "Menu") { showMenu(it) },
             LinearLayout.LayoutParams(dp(40), MATCH))
         return bar
+    }
+
+    /** The Zless name shown above search results, which come from DuckDuckGo. */
+    private fun buildSearchBrand(): View = LinearLayout(this).apply {
+        gravity = Gravity.CENTER
+        setBackgroundColor(Color.BLACK)
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_zless) },
+            LinearLayout.LayoutParams(dp(28), dp(28)))
+        addView(label("Zless", 19f).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), 0, dp(8), 0)
+        })
+        addView(label("Safe search", 11f, Ui.muted).apply {
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+            background = rounded(Ui.surface, 10, Ui.outline)
+        })
     }
 
     private fun buildHome(): View {
@@ -272,25 +292,21 @@ class MainActivity : Activity(), Browser.Listener {
         }
         home.addView(WaveView(this), FrameLayout.LayoutParams(MATCH, MATCH))
 
+        // Logo, search and shortcuts sit in the middle of the screen.
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(16), 0)
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(60), dp(16), dp(60))
         }
 
-        val header = FrameLayout(this)
-        header.addView(iconButton(R.drawable.ic_menu, "Menu") { showHomeMenu(it) },
-            FrameLayout.LayoutParams(dp(44), dp(52), Gravity.START or Gravity.CENTER_VERTICAL))
-        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER }
         brand.addView(ImageView(this).apply { setImageResource(R.drawable.ic_zless) },
-            LinearLayout.LayoutParams(dp(40), dp(40)))
-        brand.addView(label("Zless", 28f).apply {
+            LinearLayout.LayoutParams(dp(56), dp(56)))
+        brand.addView(label("Zless", 38f).apply {
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(10), 0, 0, 0)
+            setPadding(dp(12), 0, 0, 0)
         })
-        header.addView(brand, FrameLayout.LayoutParams(WRAP, dp(52), Gravity.CENTER))
-        header.addView(iconButton(R.drawable.ic_more, "More") { showPageMenu(it) },
-            FrameLayout.LayoutParams(dp(44), dp(52), Gravity.END or Gravity.CENTER_VERTICAL))
-        column.addView(header, LinearLayout.LayoutParams(MATCH, dp(56)))
+        column.addView(brand, LinearLayout.LayoutParams(MATCH, WRAP))
 
         val search = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -307,7 +323,7 @@ class MainActivity : Activity(), Browser.Listener {
             },
             LinearLayout.LayoutParams(dp(40), dp(40))
         )
-        column.addView(search, LinearLayout.LayoutParams(MATCH, dp(56)).apply { topMargin = dp(14) })
+        column.addView(search, LinearLayout.LayoutParams(MATCH, dp(56)).apply { topMargin = dp(28) })
 
         val row = LinearLayout(this)
         listOf(
@@ -319,9 +335,23 @@ class MainActivity : Activity(), Browser.Listener {
             row.addView(shortcut(letter, name) { browser?.open(tab, url) },
                 LinearLayout.LayoutParams(0, WRAP, 1f))
         }
-        column.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(36) })
+        column.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(32) })
 
-        home.addView(column, FrameLayout.LayoutParams(MATCH, WRAP))
+        // Scrolls only if the keyboard leaves too little room.
+        home.addView(ScrollView(this).apply {
+            isFillViewport = true
+            addView(column)
+        }, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        val header = FrameLayout(this)
+        header.addView(iconButton(R.drawable.ic_person, "Profile") { pages.profile() },
+            FrameLayout.LayoutParams(dp(44), dp(52), Gravity.START or Gravity.CENTER_VERTICAL))
+        header.addView(iconButton(R.drawable.ic_more, "Menu") { showMenu(it) },
+            FrameLayout.LayoutParams(dp(44), dp(52), Gravity.END or Gravity.CENTER_VERTICAL))
+        home.addView(header, FrameLayout.LayoutParams(MATCH, dp(56), Gravity.TOP).apply {
+            leftMargin = dp(8)
+            rightMargin = dp(8)
+        })
         return home
     }
 
@@ -378,8 +408,14 @@ class MainActivity : Activity(), Browser.Listener {
             webHolder.removeAllViews()
             webHolder.addView(web, FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        if (!address.hasFocus()) address.setText(shown.url.orEmpty())
-        lock.visibility =
+        val words = shown.url?.let { UrlPolicy.searchQueryOf(it) }
+        searchBrand.visibility =
+            if (!onHome && shown.blocked == null && words != null) View.VISIBLE else View.GONE
+        // Words that look like a web address would mislead, so then the real link stays.
+        val showWords = words != null && UrlPolicy.fromInput(words)?.query != null
+        if (!address.hasFocus()) address.setText(if (showWords) words else shown.url.orEmpty())
+        barIcon.setImageResource(if (showWords) R.drawable.ic_search else R.drawable.ic_lock)
+        barIcon.visibility =
             if (shown.blocked == null && shown.url?.startsWith("https://") == true) View.VISIBLE
             else View.INVISIBLE
         tabCount.text = tabs.size.toString()
@@ -407,20 +443,21 @@ class MainActivity : Activity(), Browser.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- tabs and menus
+    // ---------------------------------------------------------------- tabs, menu and pages
 
     private fun newTab() {
         if (tabs.size >= MAX_TABS) {
             Toast.makeText(this, "Close a tab first (limit $MAX_TABS)", Toast.LENGTH_SHORT).show()
             return
         }
+        if (page == null) rememberPreview()
         tabs.add(Tab())
         switchTo(tabs.lastIndex)
     }
 
     private fun switchTo(index: Int) {
-        tabs.getOrNull(current)?.web?.onPause()
         current = index
+        tabs.forEachIndexed { i, item -> if (i != current) item.web?.onPause() }
         tab.web?.onResume()
         progress.visibility = View.INVISIBLE
         address.clearFocus()
@@ -434,190 +471,102 @@ class MainActivity : Activity(), Browser.Listener {
         browser?.destroy(closing)
         tabs.removeAt(index)
         if (tabs.isEmpty()) tabs.add(Tab())
-        val next = tabs.indexOf(shown).takeIf { it >= 0 } ?: index.coerceAtMost(tabs.lastIndex)
-        current = next
-        switchTo(next)
+        switchTo(tabs.indexOf(shown).takeIf { it >= 0 } ?: index.coerceAtMost(tabs.lastIndex))
+    }
+
+    /** Takes the small picture of the open tab shown in the tab switcher. */
+    private fun rememberPreview() {
+        val shown = tabs.getOrNull(current) ?: return
+        if (shown.blocked != null) {
+            shown.thumbnail = null
+            return
+        }
+        val view = (if (shown.url == null) homeView else shown.web) ?: return
+        val width = view.width
+        val height = minOf(view.height, width * 5 / 4)
+        if (width <= 0 || height <= 0) return
+        val shrink = 0.35f
+        val picture = Bitmap.createBitmap(
+            (width * shrink).toInt().coerceAtLeast(1),
+            (height * shrink).toInt().coerceAtLeast(1),
+            Bitmap.Config.RGB_565
+        )
+        Canvas(picture).apply {
+            scale(shrink, shrink)
+            translate(-view.scrollX.toFloat(), -view.scrollY.toFloat())
+            view.draw(this)
+        }
+        shown.thumbnail = picture
     }
 
     private fun showTabs() {
-        val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), 0)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Tabs")
-            .setView(ScrollView(this).apply { addView(list) })
-            .setPositiveButton("New tab") { _, _ -> newTab() }
-            .setNegativeButton("Close", null)
-            .create()
-        tabs.forEachIndexed { index, item ->
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            val name = if (item.url == null) "Home" else item.title.ifBlank { item.url.orEmpty() }
-            row.addView(label(name, 15f, if (index == current) Color.WHITE else Ui.muted).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                gravity = Gravity.CENTER_VERTICAL
-                if (index == current) typeface = Typeface.DEFAULT_BOLD
-                setOnClickListener {
-                    dialog.dismiss()
-                    switchTo(tabs.indexOf(item))
-                }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            row.addView(iconButton(R.drawable.ic_close, "Close tab") {
-                dialog.dismiss()
-                closeTab(item)
-                showTabs()
-            }, LinearLayout.LayoutParams(dp(44), dp(48)))
-            list.addView(row)
-        }
-        dialog.show()
+        hideKeyboard()
+        if (page == null) rememberPreview()
+        showPage(TabsScreen(this, tabs.toList(), tab, this).build())
     }
 
-    private fun showHomeMenu(anchor: View) = popup(anchor, listOf(
-        "History" to { showHistory(searches = false) },
-        "Search history" to { showHistory(searches = true) },
-        "Safety info" to { showSafetyInfo() },
-        "Log out" to { logout() }
-    ))
+    override fun selectTab(tab: Tab) {
+        val index = tabs.indexOf(tab)
+        closePage()
+        if (index >= 0) switchTo(index)
+    }
 
-    private fun showPageMenu(anchor: View) {
+    override fun closeFromSwitcher(tab: Tab) {
+        closeTab(tab)
+        showTabs()
+    }
+
+    override fun newFromSwitcher() {
+        // newTab() keeps the picture taken when the switcher opened, as a page is still showing.
+        val before = tabs.size
+        newTab()
+        if (tabs.size > before) closePage()
+    }
+
+    override fun closeAllTabs() {
+        tabs.forEach { browser?.destroy(it) }
+        tabs.clear()
+        tabs.add(Tab())
+        closePage()
+        switchTo(0)
+    }
+
+    private fun showMenu(anchor: View) {
         val items = ArrayList<Pair<String, () -> Unit>>()
         items.add("New tab" to { newTab() })
-        items.add("Tabs (${tabs.size})" to { showTabs() })
+        items.add("History" to { pages.history() })
+        items.add("Downloads" to { pages.downloads() })
+        items.add("Settings" to { pages.settings() })
         val web = tab.web
-        if (web != null && tab.blocked == null) {
-            if (web.canGoBack()) items.add("Back" to { web.goBack() })
-            if (web.canGoForward()) items.add("Forward" to { web.goForward() })
-            items.add("Reload" to { web.reload() })
-        }
-        items.add("History" to { showHistory(searches = false) })
-        items.add("Log out" to { logout() })
-        popup(anchor, items)
-    }
+        if (web != null && tab.blocked == null) items.add("Reload" to { web.reload() })
 
-    private fun popup(anchor: View, items: List<Pair<String, () -> Unit>>) {
         val menu = PopupMenu(this, anchor)
         items.forEachIndexed { index, item -> menu.menu.add(0, index, index, item.first) }
         menu.setOnMenuItemClickListener {
+            hideKeyboard()
             items[it.itemId].second()
             true
         }
         menu.show()
     }
 
-    private fun showSafetyInfo() {
-        AlertDialog.Builder(this)
-            .setTitle("Safety info")
-            .setMessage(
-                "Zless checks website names with Cloudflare's family filter, blocks some " +
-                    "18+ platforms and uses strict safe search.\n\nHistory is saved only on this " +
-                    "phone. Searches go to DuckDuckGo and website names go to Cloudflare so the " +
-                    "pages can be found and checked.\n\nNo filter is perfect. If you see something " +
-                    "wrong, close it and tell a parent or trusted adult."
-            )
-            .setPositiveButton("OK", null)
-            .show()
-    }
-
-    // ---------------------------------------------------------------- history
-
-    private fun showHistory(searches: Boolean) {
-        closeHistory()
+    override fun showPage(view: View) {
         hideKeyboard()
-        val screen = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
-            isClickable = true
-            isFocusableInTouchMode = true
-        }
-        val header = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(4), dp(16), dp(4))
-        }
-        header.addView(iconButton(R.drawable.ic_close, "Close") { closeHistory() },
-            LinearLayout.LayoutParams(dp(48), dp(48)))
-        header.addView(label(if (searches) "Search history" else "History", 20f),
-            LinearLayout.LayoutParams(0, WRAP, 1f))
-        header.addView(label("Clear all", 14f).apply {
-            setPadding(dp(12), dp(12), 0, dp(12))
-            setOnClickListener { confirmClear(searches) }
-        })
-        screen.addView(header)
-
-        val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), 0, dp(18), dp(18))
-        }
-        val entries = if (searches) history.searches() else history.pages()
-        if (entries.isEmpty()) {
-            list.addView(label("Nothing here yet.", 14f, Ui.muted).apply { setPadding(0, dp(24), 0, 0) })
-        }
-        entries.forEach { entry ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(12), 0, dp(12))
-                isClickable = true
-                setOnClickListener {
-                    closeHistory()
-                    browser?.open(tab, if (searches) UrlPolicy.searchUrl(entry.value) else entry.value)
-                }
-            }
-            val time = DateUtils.getRelativeTimeSpanString(entry.time).toString()
-            row.addView(label(entry.title, 15f).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-            row.addView(label(if (searches) time else "$time  ·  ${entry.value}", 12f, Ui.muted).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-            list.addView(row)
-        }
-        screen.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
-        root.addView(screen, FrameLayout.LayoutParams(MATCH, MATCH))
-        screen.requestFocus()
-        historyView = screen
+        closePage()
+        root.addView(view, FrameLayout.LayoutParams(MATCH, MATCH))
+        page = view
     }
 
-    /** Clearing asks for the password, so history cannot be wiped by anyone holding the phone. */
-    private fun confirmClear(searches: Boolean) {
-        val password = field("Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        val box = FrameLayout(this).apply {
-            setPadding(dp(20), dp(12), dp(20), 0)
-            addView(password, FrameLayout.LayoutParams(MATCH, dp(52)))
+    override fun closePage() {
+        page?.let {
+            hideKeyboard()
+            root.removeView(it)
         }
-        AlertDialog.Builder(this)
-            .setTitle("Clear all history?")
-            .setMessage("Browsing and search history will be deleted. Enter your password.")
-            .setView(box)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Clear") { _, _ ->
-                val wait = account.lockSecondsLeft()
-                if (wait > 0) {
-                    Toast.makeText(this, "Too many tries. Wait $wait seconds.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val secret = password.text.toString()
-                thread {
-                    val ok = account.verifyPassword(secret)
-                    account.recordAttempt(ok)
-                    runOnUiThread {
-                        if (isDestroyed || browser == null) return@runOnUiThread
-                        if (ok) {
-                            history.clear()
-                            if (historyView != null) showHistory(searches)
-                        } else {
-                            Toast.makeText(this, "Wrong password", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            }
-            .show()
+        page = null
     }
 
-    private fun closeHistory() {
-        historyView?.let { root.removeView(it) }
-        historyView = null
+    override fun openAddress(url: String) {
+        browser?.open(tab, url)
     }
 
     // ---------------------------------------------------------------- system
@@ -656,7 +605,7 @@ class MainActivity : Activity(), Browser.Listener {
                 fullscreenCallback?.onCustomViewHidden()
                 onFullscreen(null, null)
             }
-            historyView != null -> closeHistory()
+            page != null -> closePage()
             browser == null -> super.onBackPressed()
             tab.blocked != null -> browser?.dismissBlock(tab)
             web != null && web.canGoBack() -> web.goBack()

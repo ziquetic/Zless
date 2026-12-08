@@ -15,7 +15,7 @@ object UrlPolicy {
     private const val SAFE_SEARCH_HOST = "safe.duckduckgo.com"
     const val SAFE_SEARCH_HOME = "https://$SAFE_SEARCH_HOST/?kp=1"
 
-    enum class Reason { UNSUPPORTED, ADULT, SOCIAL, PROXY, SEARCH_ENGINE }
+    enum class Reason { UNSUPPORTED, ADULT, SOCIAL, PROXY, SEARCH_ENGINE, AI_CHAT }
 
     sealed class Decision {
         data class Allow(val url: String, val host: String) : Decision()
@@ -47,9 +47,11 @@ object UrlPolicy {
     // Search engines whose safe search Zless cannot lock.
     private val otherSearchHosts = listOf(
         "bing.com", "search.yahoo.com", "search.brave.com", "startpage.com", "baidu.com",
-        "qwant.com", "ecosia.org", "ask.com", "duck.ai", "search.aol.com", "dogpile.com",
+        "qwant.com", "ecosia.org", "ask.com", "search.aol.com", "dogpile.com",
         "mojeek.com", "metager.org", "cse.google.com"
     )
+
+    private val aiChatHosts = listOf("duck.ai")
 
     private val duckHosts = setOf(
         "duckduckgo.com", "www.duckduckgo.com", "start.duckduckgo.com",
@@ -84,6 +86,7 @@ object UrlPolicy {
         val parsed = parse(url) ?: return null
         val host = normalizeHost(parsed.host) ?: return null
         if (host != SAFE_SEARCH_HOST && host !in duckHosts) return null
+        if (parsed.path !in setOf("", "/", "/html/", "/lite/")) return null
         return params(parsed)["q"]?.takeIf { it.isNotBlank() }
     }
 
@@ -100,6 +103,7 @@ object UrlPolicy {
         val host = normalizeHost(url.host) ?: return Decision.Block(Reason.UNSUPPORTED)
 
         blockedReason(host)?.let { return Decision.Block(it) }
+        if (isAiChat(url, host, mainFrame)) return Decision.Block(Reason.AI_CHAT)
 
         if (scheme == "http") {
             return Decision.Redirect("https" + raw.trim().substring(4))
@@ -117,8 +121,18 @@ object UrlPolicy {
             host.matchesAny(socialHosts) -> Reason.SOCIAL
             host.matchesAny(proxyHosts) -> Reason.PROXY
             host.matchesAny(otherSearchHosts) || "yandex" in host.split('.') -> Reason.SEARCH_ENGINE
+            host.matchesAny(aiChatHosts) -> Reason.AI_CHAT
             else -> null
         }
+    }
+
+    /** DuckDuckGo's AI chat is not covered by safe search, so it stays off. */
+    private fun isAiChat(url: URL, host: String, mainFrame: Boolean): Boolean {
+        if (host != SAFE_SEARCH_HOST && host !in duckHosts) return false
+        if (url.path.startsWith("/duckchat") || url.path.startsWith("/aichat")) return true
+        if (!mainFrame) return false
+        val params = params(url)
+        return params["ia"] == "chat" || params["iax"] == "chat" || "duckai" in params
     }
 
     private fun searchRule(url: URL, host: String): Decision? {

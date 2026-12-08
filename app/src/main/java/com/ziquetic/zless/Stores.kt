@@ -12,6 +12,8 @@ class AccountStore(context: Context) {
 
     val exists: Boolean get() = prefs.contains("hash")
 
+    val email: String get() = prefs.getString("email", "").orEmpty()
+
     var loggedIn: Boolean
         get() = prefs.getBoolean("loggedIn", false)
         set(value) = prefs.edit().putBoolean("loggedIn", value).apply()
@@ -25,6 +27,9 @@ class AccountStore(context: Context) {
             .putString("hash", PasswordHash.toHex(PasswordHash.hash(password, salt)))
             .apply()
     }
+
+    /** Slow on purpose: call off the UI thread, and only after [verifyPassword]. */
+    fun changePassword(newPassword: String) = create(email, newPassword)
 
     fun verify(email: String, password: String): Boolean =
         normalize(email) == prefs.getString("email", null) && verifyPassword(password)
