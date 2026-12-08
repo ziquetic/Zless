@@ -1,22 +1,28 @@
 # Zless security and child-safety status
 
-## Current safeguards
-- Only HTTP and HTTPS URLs are accepted by the address-bar navigation path.
-- WebView file access and content access are disabled.
-- JavaScript and DOM storage are disabled by default.
-- Android WebView Safe Browsing is enabled.
-- Search text submitted through the address bar uses Google's `safe=active` query parameter.
+## Safeguards
+- Page, frame, image, script and service-worker requests pass the local rules and the family DNS check
+- Fails closed: no safety check means no page
+- Strict safe search; other search engines blocked
+- HTTPS only; no file or content access; no camera, microphone or location
+- Downloads: every redirect is checked first and only ordinary file types are saved
+- Passwords are stored only as salted PBKDF2 hashes; app data is excluded from backup
 
-## Important limitations
-These safeguards do not constitute comprehensive adult-content filtering. Safe Browsing is not an adult-content category filter. Search query parameters cannot enforce filtering on direct URLs or every search provider. The current in-app blocked-host set is empty, so it does not block adult domains.
+## Known limits
+- Filtering is mostly by domain. Adult material on an otherwise allowed site can get through.
+- Cloudflare's categories can miss sites or block good ones.
+- WebSockets, and redirects of images and scripts, are not checked.
+- Android's download service could be redirected differently from the checked request.
+- The contents of downloaded files are not scanned; they open in other apps.
+- YouTube Restricted Mode via cookie is best effort and not officially supported for apps.
+- A child can use another browser, clear the app's data or uninstall it. Use device-level parental
+  controls (for example Google Family Link) to prevent that.
+- There is no separate parent account or parent PIN yet, and no password recovery.
 
-## Requirements before a child-facing release
-1. Integrate a reputable, regularly updated domain/category classification provider.
-2. Enforce decisions on main-frame navigations, redirects, and relevant embedded content.
-3. Prevent untrusted pages from opening external intents or bypassing the browser policy.
-4. Add parent/guardian-protected settings and prevent children from disabling protection.
-5. Define safe handling for downloads, pop-ups, external apps, and unsupported URL schemes.
-6. Test false positives, bypass attempts, performance, privacy, and data retention.
-7. Clearly communicate limitations and obtain appropriate guardian consent where required.
+## Before a public release
+- Test on real devices, including bypass attempts and false blocks
+- Check the terms of the services used (Cloudflare, DuckDuckGo) for app use
+- Publish a privacy policy and follow Play Store rules and Indian law on children's data
+- Sign with your own release key
 
-Never market the prototype as fully protective until these requirements are implemented and independently tested.
+Do not advertise Zless as 100% safe.
